@@ -6,6 +6,7 @@ import trumpImg from "../assets/trump.png";
 import aocImg from "../assets/aoc.webp";
 import vanceImg from "../assets/vance.webp";
 import charlieKirkImg from "../assets/charliekirk.png";
+import liberalImg from "../assets/liberal.jpeg";
 import balajiImg from "../assets/balaji.png";
 import forestCityImg from "../assets/forestcity.jpg";
 
@@ -68,23 +69,23 @@ const MazeGame = () => {
   const animationFrameRef = useRef<number>();
   const imagesLoadedRef = useRef(false);
 
-  // Game settings - EVERYTHING ABSOLUTELY MASSIVE (5X+)!
-  const CELL_SIZE = 400;
-  const MAZE_WIDTH = 6;
-  const MAZE_HEIGHT = 6;
-  const PLAYER_SPEED = 15;
-  const PLAYER_RADIUS = 80;
-  const FLASHLIGHT_RADIUS = 1200;
+  // Game settings - Smaller and more compact
+  const CELL_SIZE = 280;
+  const MAZE_WIDTH = 4;
+  const MAZE_HEIGHT = 4;
+  const PLAYER_SPEED = 10;
+  const PLAYER_RADIUS = 55;
+  const FLASHLIGHT_RADIUS = 900;
   const FLASHLIGHT_ANGLE = Math.PI / 2; // Very wide cone
-  const BITCOIN_COUNT = 3;
-  const SOLANA_COUNT = 2;
-  const COIN_SIZE = 150;
-  const PORTAL_RADIUS = 250;
-  const COLLECT_DISTANCE = 150;
-  const HARASSER_SIZE = 180;
-  const HARASSER_ACTIVATION_DISTANCE = 700;
-  const HARASSER_VISIBILITY_DISTANCE = 1200;
-  const HARASSER_CATCH_DISTANCE = 120;
+  const BITCOIN_COUNT = 2;
+  const SOLANA_COUNT = 1;
+  const COIN_SIZE = 100;
+  const PORTAL_RADIUS = 180;
+  const COLLECT_DISTANCE = 110;
+  const HARASSER_SIZE = 120;
+  const HARASSER_ACTIVATION_DISTANCE = 550;
+  const HARASSER_VISIBILITY_DISTANCE = 900;
+  const HARASSER_CATCH_DISTANCE = 85;
 
   // Handle window resize
   useEffect(() => {
@@ -114,28 +115,32 @@ const MazeGame = () => {
       loadImage(aocImg),
       loadImage(vanceImg),
       loadImage(charlieKirkImg),
-    ]).then(([trumpImage, aocImage, vanceImage, charlieImage]) => {
+      loadImage(liberalImg),
+    ]).then(([trumpImage, aocImage, vanceImage, charlieImage, liberalImage]) => {
       imagesLoadedRef.current = true;
 
-      // Initialize harassers with faster speeds for tiny maze
+      // Initialize harassers with MUCH slower speeds for tiny maze
       const harasserConfigs = [
-        { name: "Trump", image: trumpImage, speed: 11 },
-        { name: "AOC", image: aocImage, speed: 9 },
-        { name: "Vance", image: vanceImage, speed: 10 },
-        { name: "Charlie Kirk", image: charlieImage, speed: 12 },
+        { name: "Trump", image: trumpImage, speed: 4 },
+        { name: "AOC", image: aocImage, speed: 3 },
+        { name: "Vance", image: vanceImage, speed: 3.5 },
+        { name: "Charlie Kirk", image: charlieImage, speed: 4.5 },
+        { name: "Liberal", image: liberalImage, speed: 3.5 },
       ];
 
       const newHarassers: Harasser[] = [];
-      const quadrants = [
-        { x: 2, y: 2 },
-        { x: MAZE_WIDTH - 3, y: 2 },
-        { x: 2, y: MAZE_HEIGHT - 3 },
-        { x: MAZE_WIDTH - 3, y: MAZE_HEIGHT - 3 },
+      // Position harassers in corners and sides for 4x4 maze
+      const positions = [
+        { x: 0, y: 0 }, // Top-left corner
+        { x: MAZE_WIDTH - 1, y: 0 }, // Top-right corner
+        { x: 0, y: MAZE_HEIGHT - 1 }, // Bottom-left corner
+        { x: MAZE_WIDTH - 1, y: MAZE_HEIGHT - 1 }, // Bottom-right corner
+        { x: Math.floor(MAZE_WIDTH / 2), y: MAZE_HEIGHT - 1 }, // Bottom center
       ];
 
       harasserConfigs.forEach((config, i) => {
-        const spawnX = quadrants[i].x * CELL_SIZE + CELL_SIZE / 2;
-        const spawnY = quadrants[i].y * CELL_SIZE + CELL_SIZE / 2;
+        const spawnX = positions[i].x * CELL_SIZE + CELL_SIZE / 2;
+        const spawnY = positions[i].y * CELL_SIZE + CELL_SIZE / 2;
         newHarassers.push({
           name: config.name,
           x: spawnX,
@@ -207,19 +212,16 @@ const MazeGame = () => {
     setBitcoins(newCoins);
     console.log("₿ Bitcoins spawned:", BITCOIN_COUNT, "| ☠️ Solana traps:", SOLANA_COUNT);
 
-    // Generate portal position (far from start) - adjusted for smaller maze
-    let portalX, portalY;
-    do {
-      portalX = Math.floor(Math.random() * MAZE_WIDTH);
-      portalY = Math.floor(Math.random() * MAZE_HEIGHT);
-    } while (Math.hypot(portalX, portalY) < MAZE_WIDTH / 2); // Ensure it's far from start
+    // Generate portal position in the CENTER of the maze
+    const portalX = Math.floor(MAZE_WIDTH / 2);
+    const portalY = Math.floor(MAZE_HEIGHT / 2);
 
     setPortal({
       x: portalX * CELL_SIZE + CELL_SIZE / 2,
       y: portalY * CELL_SIZE + CELL_SIZE / 2,
       active: false,
     });
-    console.log("🏙️ Forest City portal placed at:", portalX, portalY);
+    console.log("🏙️ Forest City portal placed at CENTER:", portalX, portalY);
   }, []);
 
   useEffect(() => {
@@ -287,6 +289,7 @@ const MazeGame = () => {
       AOC: aocImg,
       Vance: vanceImg,
       "Charlie Kirk": charlieKirkImg,
+      Liberal: liberalImg,
     };
 
     setJumpScareImage(harasserImageMap[harasserName]);
@@ -347,6 +350,24 @@ const MazeGame = () => {
           {
             type: "chaos",
             duration: 4000,
+            startTime: currentTime,
+          },
+        ]);
+        break;
+
+      case "Liberal":
+        // Liberal reverses controls AND dims flashlight (double penalty!)
+        console.log("🔴 Liberal hit you with a double penalty!");
+        setActivePenalties((prev) => [
+          ...prev,
+          {
+            type: "reverse",
+            duration: 3000,
+            startTime: currentTime,
+          },
+          {
+            type: "dim",
+            duration: 3000,
             startTime: currentTime,
           },
         ]);
@@ -455,7 +476,11 @@ const MazeGame = () => {
               // Activate portal when all bitcoins collected
               if (newCount === BITCOIN_COUNT) {
                 console.log("🏙️ All Bitcoins collected! Forest City portal activated!");
-                setPortal((p) => ({ ...p, active: true }));
+                console.log("Portal location:", portal.x, portal.y);
+                setPortal((p) => {
+                  console.log("Setting portal active to true");
+                  return { ...p, active: true };
+                });
               }
               return newCount;
             });
@@ -581,9 +606,9 @@ const MazeGame = () => {
     ctx.closePath();
     ctx.clip();
 
-    // Draw maze walls within flashlight - SUPER THICK
+    // Draw maze walls within flashlight
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 25;
+    ctx.lineWidth = 15;
 
     for (let y = 0; y < maze.height; y++) {
       for (let x = 0; x < maze.width; x++) {
@@ -652,83 +677,97 @@ const MazeGame = () => {
             COIN_SIZE
           );
 
-          // Add glow effect for Solana (warning) - MASSIVE AND OBVIOUS
+          // Add glow effect for Solana (warning) - VERY VISIBLE
           if (coin.isSolana) {
             ctx.strokeStyle = "rgba(255, 0, 0, 0.9)";
-            ctx.lineWidth = 12;
+            ctx.lineWidth = 10;
             ctx.beginPath();
-            ctx.arc(coin.x, coin.y, COIN_SIZE / 2 + 20, 0, Math.PI * 2);
+            ctx.arc(coin.x, coin.y, COIN_SIZE / 2 + 15, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Extra pulsing ring - BIGGER
-            const pulseSize = Math.sin(Date.now() * 0.005) * 15;
+            // Extra pulsing ring
+            const pulseSize = Math.sin(Date.now() * 0.005) * 12;
             ctx.strokeStyle = "rgba(255, 0, 0, 0.5)";
-            ctx.lineWidth = 8;
+            ctx.lineWidth = 6;
             ctx.beginPath();
-            ctx.arc(coin.x, coin.y, COIN_SIZE / 2 + 40 + pulseSize, 0, Math.PI * 2);
+            ctx.arc(coin.x, coin.y, COIN_SIZE / 2 + 30 + pulseSize, 0, Math.PI * 2);
             ctx.stroke();
           }
         }
       }
     });
 
-    // Draw Forest City portal (only if active)
+    // Draw Forest City portal (ALWAYS VISIBLE when active - glowing beacon!)
     if (portal.active) {
-      const dist = Math.hypot(portal.x - player.x, portal.y - player.y);
-      if (dist < flashlightRadius) {
-        const time = Date.now() * 0.001;
-        const forestCityImage = new Image();
-        forestCityImage.src = forestCityImg;
-        const balajiImage = new Image();
-        balajiImage.src = balajiImg;
+      console.log("🌟 Drawing active portal at:", portal.x, portal.y);
+      const time = Date.now() * 0.001;
+      const forestCityImage = new Image();
+      forestCityImage.src = forestCityImg;
+      const balajiImage = new Image();
+      balajiImage.src = balajiImg;
 
-        // Animated swirling portal effect - MASSIVE RINGS
-        for (let i = 0; i < 3; i++) {
-          ctx.strokeStyle = `rgba(0, 255, 100, ${0.8 - i * 0.2})`;
-          ctx.lineWidth = 12;
-          ctx.beginPath();
-          ctx.arc(
-            portal.x,
-            portal.y,
-            PORTAL_RADIUS + i * 20 + Math.sin(time * 2 + i) * 12,
-            0,
-            Math.PI * 2
-          );
-          ctx.stroke();
-        }
+      // SUPER BRIGHT outer glow - visible from anywhere!
+      const outerGlow = ctx.createRadialGradient(
+        portal.x, portal.y, PORTAL_RADIUS,
+        portal.x, portal.y, PORTAL_RADIUS * 3
+      );
+      outerGlow.addColorStop(0, 'rgba(0, 255, 100, 0.8)');
+      outerGlow.addColorStop(0.5, 'rgba(0, 255, 100, 0.4)');
+      outerGlow.addColorStop(1, 'rgba(0, 255, 100, 0)');
+      ctx.fillStyle = outerGlow;
+      ctx.beginPath();
+      ctx.arc(portal.x, portal.y, PORTAL_RADIUS * 3, 0, Math.PI * 2);
+      ctx.fill();
 
-        // Draw circular Forest City background
-        ctx.save();
+      // Animated swirling portal effect - BRIGHT RINGS
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = `rgba(0, 255, 100, ${1 - i * 0.2})`;
+        ctx.lineWidth = 12;
         ctx.beginPath();
-        ctx.arc(portal.x, portal.y, PORTAL_RADIUS, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(
-          forestCityImage,
-          portal.x - PORTAL_RADIUS,
-          portal.y - PORTAL_RADIUS,
-          PORTAL_RADIUS * 2,
-          PORTAL_RADIUS * 2
+        ctx.arc(
+          portal.x,
+          portal.y,
+          PORTAL_RADIUS + i * 15 + Math.sin(time * 2 + i) * 10,
+          0,
+          Math.PI * 2
         );
-        ctx.restore();
-
-        // Draw Balaji in the center
-        ctx.drawImage(
-          balajiImage,
-          portal.x - PORTAL_RADIUS * 0.5,
-          portal.y - PORTAL_RADIUS * 0.5,
-          PORTAL_RADIUS,
-          PORTAL_RADIUS
-        );
-
-        // Draw text (MASSIVE)
-        ctx.fillStyle = "#00ff00";
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 8;
-        ctx.font = "bold 56px Arial";
-        ctx.textAlign = "center";
-        ctx.strokeText("FOREST CITY", portal.x, portal.y + PORTAL_RADIUS + 70);
-        ctx.fillText("FOREST CITY", portal.x, portal.y + PORTAL_RADIUS + 70);
+        ctx.stroke();
       }
+
+      // Draw circular Forest City background
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(portal.x, portal.y, PORTAL_RADIUS, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(
+        forestCityImage,
+        portal.x - PORTAL_RADIUS,
+        portal.y - PORTAL_RADIUS,
+        PORTAL_RADIUS * 2,
+        PORTAL_RADIUS * 2
+      );
+      ctx.restore();
+
+      // Draw Balaji in the center
+      ctx.drawImage(
+        balajiImage,
+        portal.x - PORTAL_RADIUS * 0.5,
+        portal.y - PORTAL_RADIUS * 0.5,
+        PORTAL_RADIUS,
+        PORTAL_RADIUS
+      );
+
+      // Draw text (BIG AND GLOWING)
+      ctx.fillStyle = "#00ff00";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 6;
+      ctx.font = "bold 42px Arial";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0, 255, 100, 1)";
+      ctx.shadowBlur = 20;
+      ctx.strokeText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 55);
+      ctx.fillText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 55);
+      ctx.shadowBlur = 0;
     }
 
     // Draw political harassers
@@ -782,18 +821,18 @@ const MazeGame = () => {
       }
     });
 
-    // Draw player - MASSIVE
+    // Draw player - BIG
     ctx.fillStyle = "#4CAF50";
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.arc(player.x, player.y, PLAYER_RADIUS, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Draw direction indicator (HUGE)
+    // Draw direction indicator (BIG)
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 15;
+    ctx.lineWidth = 12;
     ctx.beginPath();
     ctx.moveTo(player.x, player.y);
     ctx.lineTo(
@@ -980,57 +1019,168 @@ const MazeGame = () => {
         </div>
       )}
 
-      {/* Win Screen */}
+      {/* Win Screen - FOREST CITY + BALAJI + NETWORK SCHOOL CONFETTI */}
       {gameWon && (
         <div
           style={{
-            position: "absolute",
+            position: "fixed",
             top: 0,
             left: 0,
-            width: "100%",
-            height: "100%",
-            backgroundColor: "rgba(0, 0, 0, 0.9)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
+            width: "100vw",
+            height: "100vh",
             zIndex: 100,
-            color: "#ffffff",
-            fontFamily: "Arial, sans-serif",
+            overflow: "hidden",
           }}
         >
-          <h1
-            style={{ fontSize: "8rem", margin: "0 0 40px 0", color: "#00ff00", fontWeight: "bold" }}
-          >
-            🎉 Success! 🎉
-          </h1>
-          <h2 style={{ fontSize: "5rem", margin: "0 0 60px 0", fontWeight: "bold" }}>
-            Welcome to Forest City & Balaji's Network School!
-          </h2>
-          <div style={{ fontSize: "3rem", color: "#F7931A", fontWeight: "bold" }}>
-            You collected all {BITCOIN_COUNT} Bitcoins! ₿
-          </div>
-          <div
-            style={{ fontSize: "2.5rem", color: "#aaaaaa", marginTop: "30px", fontWeight: "bold" }}
-          >
-            You escaped the political harassment!
-          </div>
-          <button
-            onClick={() => window.location.reload()}
+          {/* Forest City Background - Full Screen */}
+          <img
+            src={forestCityImg}
+            alt="Forest City"
             style={{
-              marginTop: "60px",
-              padding: "30px 60px",
-              fontSize: "3rem",
-              backgroundColor: "#8A2BE2",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "20px",
-              cursor: "pointer",
-              fontWeight: "bold",
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              filter: "brightness(0.8)",
+            }}
+          />
+
+          {/* Balaji Center - Large */}
+          <img
+            src={balajiImg}
+            alt="Balaji"
+            style={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              width: "400px",
+              height: "400px",
+              objectFit: "cover",
+              borderRadius: "50%",
+              border: "10px solid #00ff00",
+              boxShadow: "0 0 50px rgba(0, 255, 0, 0.8)",
+              animation: "fadeInScale 1s ease-out",
+              zIndex: 2,
+            }}
+          />
+
+          {/* Network School Confetti */}
+          {[...Array(30)].map((_, i) => {
+            const left = Math.random() * 100;
+            const delay = Math.random() * 2;
+            const duration = 3 + Math.random() * 2;
+            const confettiItems = ["🏫", "🌐", "₿", "🏙️", "🚀", "💻", "🎓", "NS", "🔗"];
+            const item = confettiItems[Math.floor(Math.random() * confettiItems.length)];
+
+            return (
+              <div
+                key={i}
+                style={{
+                  position: "absolute",
+                  top: "-50px",
+                  left: `${left}%`,
+                  fontSize: "3rem",
+                  fontWeight: "bold",
+                  color: i % 3 === 0 ? "#00ff00" : i % 3 === 1 ? "#F7931A" : "#ffffff",
+                  animation: `fall ${duration}s linear ${delay}s infinite`,
+                  textShadow: "2px 2px 4px rgba(0,0,0,0.8)",
+                  zIndex: 1,
+                }}
+              >
+                {item}
+              </div>
+            );
+          })}
+
+          {/* Victory Text Overlay */}
+          <div
+            style={{
+              position: "absolute",
+              top: "10%",
+              left: "50%",
+              transform: "translateX(-50%)",
+              textAlign: "center",
+              zIndex: 3,
             }}
           >
-            Play Again
-          </button>
+            <h1
+              style={{
+                fontSize: "7rem",
+                margin: "0 0 20px 0",
+                color: "#00ff00",
+                fontWeight: "bold",
+                textShadow: "4px 4px 8px rgba(0,0,0,0.9), 0 0 30px rgba(0,255,0,0.8)",
+                animation: "pulse 2s ease-in-out infinite",
+              }}
+            >
+              🎉 WELCOME! 🎉
+            </h1>
+            <h2
+              style={{
+                fontSize: "4rem",
+                margin: 0,
+                color: "#ffffff",
+                fontWeight: "bold",
+                textShadow: "3px 3px 6px rgba(0,0,0,0.9)",
+              }}
+            >
+              Network School
+            </h2>
+          </div>
+
+          {/* Bottom Text */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: "15%",
+              left: "50%",
+              transform: "translateX(-50%)",
+              textAlign: "center",
+              zIndex: 3,
+            }}
+          >
+            <div
+              style={{
+                fontSize: "3rem",
+                color: "#F7931A",
+                fontWeight: "bold",
+                marginBottom: "20px",
+                textShadow: "3px 3px 6px rgba(0,0,0,0.9)",
+              }}
+            >
+              You collected all {BITCOIN_COUNT} Bitcoins! ₿
+            </div>
+            <div
+              style={{
+                fontSize: "2rem",
+                color: "#ffffff",
+                fontWeight: "bold",
+                marginBottom: "30px",
+                textShadow: "2px 2px 4px rgba(0,0,0,0.9)",
+              }}
+            >
+              You escaped to Forest City!
+            </div>
+            <button
+              onClick={() => window.location.reload()}
+              style={{
+                padding: "25px 50px",
+                fontSize: "2.5rem",
+                backgroundColor: "#00ff00",
+                color: "#000000",
+                border: "none",
+                borderRadius: "15px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                boxShadow: "0 0 30px rgba(0,255,0,0.6)",
+              }}
+            >
+              Play Again
+            </button>
+          </div>
         </div>
       )}
 
@@ -1099,6 +1249,26 @@ const MazeGame = () => {
         @keyframes pulse {
           0%, 100% { transform: translate(-50%, -50%) scale(1); }
           50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+        @keyframes fall {
+          0% { 
+            transform: translateY(-50px) rotate(0deg); 
+            opacity: 1;
+          }
+          100% { 
+            transform: translateY(100vh) rotate(360deg); 
+            opacity: 0.8;
+          }
+        }
+        @keyframes fadeInScale {
+          0% { 
+            opacity: 0; 
+            transform: translate(-50%, -50%) scale(0.5);
+          }
+          100% { 
+            opacity: 1; 
+            transform: translate(-50%, -50%) scale(1);
+          }
         }
       `}</style>
     </div>
