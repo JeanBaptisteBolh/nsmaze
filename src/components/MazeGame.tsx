@@ -562,6 +562,11 @@ const MazeGame = () => {
     }
 
     const player = playerRef.current;
+    
+    // Debug portal state every few frames
+    if (Math.random() < 0.01) {
+      console.log("🔍 Portal state:", portal, "Collected:", collectedCount, "/", BITCOIN_COUNT);
+    }
 
     // Calculate camera offset (center on player)
     const cameraX = canvas.width / 2 - player.x;
@@ -697,37 +702,40 @@ const MazeGame = () => {
       }
     });
 
-    // Draw Forest City portal (ALWAYS VISIBLE when active - glowing beacon!)
+    // Draw Forest City portal - ALWAYS show location, GLOW when active!
+    const time = Date.now() * 0.001;
+    
     if (portal.active) {
-      console.log("🌟 Drawing active portal at:", portal.x, portal.y);
-      const time = Date.now() * 0.001;
+      console.log("🌟 Portal is ACTIVE at:", portal.x, portal.y, "Player at:", player.x, player.y);
+      
       const forestCityImage = new Image();
       forestCityImage.src = forestCityImg;
       const balajiImage = new Image();
       balajiImage.src = balajiImg;
 
-      // SUPER BRIGHT outer glow - visible from anywhere!
+      // SUPER BRIGHT outer glow - visible from ANYWHERE in the maze!
       const outerGlow = ctx.createRadialGradient(
         portal.x, portal.y, PORTAL_RADIUS,
-        portal.x, portal.y, PORTAL_RADIUS * 3
+        portal.x, portal.y, PORTAL_RADIUS * 4
       );
-      outerGlow.addColorStop(0, 'rgba(0, 255, 100, 0.8)');
-      outerGlow.addColorStop(0.5, 'rgba(0, 255, 100, 0.4)');
+      outerGlow.addColorStop(0, 'rgba(0, 255, 100, 1)');
+      outerGlow.addColorStop(0.3, 'rgba(0, 255, 100, 0.8)');
+      outerGlow.addColorStop(0.6, 'rgba(0, 255, 100, 0.4)');
       outerGlow.addColorStop(1, 'rgba(0, 255, 100, 0)');
       ctx.fillStyle = outerGlow;
       ctx.beginPath();
-      ctx.arc(portal.x, portal.y, PORTAL_RADIUS * 3, 0, Math.PI * 2);
+      ctx.arc(portal.x, portal.y, PORTAL_RADIUS * 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Animated swirling portal effect - BRIGHT RINGS
-      for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = `rgba(0, 255, 100, ${1 - i * 0.2})`;
-        ctx.lineWidth = 12;
+      // Animated swirling portal effect - SUPER BRIGHT RINGS
+      for (let i = 0; i < 5; i++) {
+        ctx.strokeStyle = `rgba(0, 255, 100, ${1 - i * 0.15})`;
+        ctx.lineWidth = 15;
         ctx.beginPath();
         ctx.arc(
           portal.x,
           portal.y,
-          PORTAL_RADIUS + i * 15 + Math.sin(time * 2 + i) * 10,
+          PORTAL_RADIUS + i * 20 + Math.sin(time * 3 + i) * 12,
           0,
           Math.PI * 2
         );
@@ -757,17 +765,27 @@ const MazeGame = () => {
         PORTAL_RADIUS
       );
 
-      // Draw text (BIG AND GLOWING)
+      // Draw text (BIG AND SUPER GLOWING)
       ctx.fillStyle = "#00ff00";
       ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 6;
-      ctx.font = "bold 42px Arial";
+      ctx.lineWidth = 8;
+      ctx.font = "bold 48px Arial";
       ctx.textAlign = "center";
       ctx.shadowColor = "rgba(0, 255, 100, 1)";
-      ctx.shadowBlur = 20;
-      ctx.strokeText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 55);
-      ctx.fillText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 55);
+      ctx.shadowBlur = 30;
+      ctx.strokeText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 60);
+      ctx.fillText("NETWORK SCHOOL", portal.x, portal.y + PORTAL_RADIUS + 60);
       ctx.shadowBlur = 0;
+    } else {
+      // Show portal location even when inactive (for debugging)
+      console.log("Portal inactive at:", portal.x, portal.y);
+      ctx.fillStyle = "rgba(128, 128, 128, 0.3)";
+      ctx.beginPath();
+      ctx.arc(portal.x, portal.y, PORTAL_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(128, 128, 128, 0.5)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
     }
 
     // Draw political harassers
@@ -821,18 +839,18 @@ const MazeGame = () => {
       }
     });
 
-    // Draw player - BIG
+    // Draw player
     ctx.fillStyle = "#4CAF50";
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.arc(player.x, player.y, PLAYER_RADIUS, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Draw direction indicator (BIG)
+    // Draw direction indicator
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 12;
+    ctx.lineWidth = 10;
     ctx.beginPath();
     ctx.moveTo(player.x, player.y);
     ctx.lineTo(
@@ -866,22 +884,22 @@ const MazeGame = () => {
           textShadow: "3px 3px 6px rgba(0, 0, 0, 0.8)",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "6rem", marginBottom: "25px", fontWeight: "bold" }}>
+        <h1 style={{ margin: 0, fontSize: "4rem", marginBottom: "20px", fontWeight: "bold" }}>
           Escape to Forest City
         </h1>
 
-        {/* Health Bar - HUGE */}
-        <div style={{ marginBottom: "20px" }}>
-          <div style={{ fontSize: "3rem", marginBottom: "12px", fontWeight: "bold" }}>
+        {/* Health Bar */}
+        <div style={{ marginBottom: "15px" }}>
+          <div style={{ fontSize: "2.2rem", marginBottom: "10px", fontWeight: "bold" }}>
             Health: {health}/100
           </div>
           <div
             style={{
-              width: "600px",
-              height: "50px",
+              width: "450px",
+              height: "35px",
               backgroundColor: "#333",
-              border: "6px solid #fff",
-              borderRadius: "10px",
+              border: "4px solid #fff",
+              borderRadius: "8px",
             }}
           >
             <div
@@ -890,19 +908,19 @@ const MazeGame = () => {
                 height: "100%",
                 backgroundColor: health > 50 ? "#00ff00" : health > 25 ? "#ffff00" : "#ff0000",
                 transition: "width 0.3s, background-color 0.3s",
-                borderRadius: "6px",
+                borderRadius: "5px",
               }}
             />
           </div>
         </div>
 
-        {/* Bitcoin Counter - MASSIVE */}
+        {/* Bitcoin Counter */}
         <div
           style={{
-            fontSize: "4rem",
+            fontSize: "3rem",
             display: "flex",
             alignItems: "center",
-            gap: "20px",
+            gap: "15px",
             fontWeight: "bold",
           }}
         >
@@ -912,10 +930,10 @@ const MazeGame = () => {
           </span>
         </div>
 
-        {/* Active Harassers Warning - HUGE */}
+        {/* Active Harassers Warning */}
         {harassersRef.current.some((h) => h.isActive) && !gameLost && (
           <div
-            style={{ marginTop: "25px", color: "#ff0000", fontSize: "3rem", fontWeight: "bold" }}
+            style={{ marginTop: "20px", color: "#ff0000", fontSize: "2.2rem", fontWeight: "bold" }}
           >
             🚨{" "}
             {harassersRef.current
@@ -926,10 +944,10 @@ const MazeGame = () => {
           </div>
         )}
 
-        {/* Active Penalties - HUGE */}
+        {/* Active Penalties */}
         {activePenalties.length > 0 && (
           <div
-            style={{ marginTop: "20px", fontSize: "2.5rem", color: "#ffaa00", fontWeight: "bold" }}
+            style={{ marginTop: "15px", fontSize: "1.8rem", color: "#ffaa00", fontWeight: "bold" }}
           >
             {activePenalties.map((p, i) => (
               <div key={i}>
@@ -943,12 +961,12 @@ const MazeGame = () => {
           </div>
         )}
 
-        {/* Portal Active - HUGE */}
+        {/* Portal Active */}
         {portal.active && !gameWon && (
           <div
-            style={{ marginTop: "25px", color: "#00ff00", fontSize: "3rem", fontWeight: "bold" }}
+            style={{ marginTop: "20px", color: "#00ff00", fontSize: "2.5rem", fontWeight: "bold" }}
           >
-            🏙️ Forest City Portal is open!
+            🏙️ Network School Portal is OPEN!
           </div>
         )}
       </div>
@@ -990,26 +1008,26 @@ const MazeGame = () => {
           }}
         >
           <h1
-            style={{ fontSize: "8rem", margin: "0 0 40px 0", color: "#ff0000", fontWeight: "bold" }}
+            style={{ fontSize: "6rem", margin: "0 0 30px 0", color: "#ff0000", fontWeight: "bold" }}
           >
             💀 GAME OVER 💀
           </h1>
-          <h2 style={{ fontSize: "5rem", margin: "0 0 60px 0", fontWeight: "bold" }}>
+          <h2 style={{ fontSize: "3.5rem", margin: "0 0 40px 0", fontWeight: "bold" }}>
             {health === 0 ? "Destroyed by Solana!" : "Caught by political extremists!"}
           </h2>
-          <div style={{ fontSize: "3rem", color: "#ffcccc", fontWeight: "bold" }}>
+          <div style={{ fontSize: "2.2rem", color: "#ffcccc", fontWeight: "bold" }}>
             You collected {collectedCount}/{BITCOIN_COUNT} Bitcoins
           </div>
           <button
             onClick={() => window.location.reload()}
             style={{
-              marginTop: "60px",
-              padding: "30px 60px",
-              fontSize: "3rem",
+              marginTop: "40px",
+              padding: "20px 40px",
+              fontSize: "2.2rem",
               backgroundColor: "#ff0000",
               color: "#ffffff",
               border: "none",
-              borderRadius: "20px",
+              borderRadius: "15px",
               cursor: "pointer",
               fontWeight: "bold",
             }}
@@ -1056,12 +1074,12 @@ const MazeGame = () => {
               top: "50%",
               left: "50%",
               transform: "translate(-50%, -50%)",
-              width: "400px",
-              height: "400px",
+              width: "320px",
+              height: "320px",
               objectFit: "cover",
               borderRadius: "50%",
-              border: "10px solid #00ff00",
-              boxShadow: "0 0 50px rgba(0, 255, 0, 0.8)",
+              border: "8px solid #00ff00",
+              boxShadow: "0 0 40px rgba(0, 255, 0, 0.8)",
               animation: "fadeInScale 1s ease-out",
               zIndex: 2,
             }}
@@ -1074,7 +1092,7 @@ const MazeGame = () => {
             const duration = 3 + Math.random() * 2;
             const confettiItems = ["🏫", "🌐", "₿", "🏙️", "🚀", "💻", "🎓", "NS", "🔗"];
             const item = confettiItems[Math.floor(Math.random() * confettiItems.length)];
-
+            
             return (
               <div
                 key={i}
@@ -1082,7 +1100,7 @@ const MazeGame = () => {
                   position: "absolute",
                   top: "-50px",
                   left: `${left}%`,
-                  fontSize: "3rem",
+                  fontSize: "2.5rem",
                   fontWeight: "bold",
                   color: i % 3 === 0 ? "#00ff00" : i % 3 === 1 ? "#F7931A" : "#ffffff",
                   animation: `fall ${duration}s linear ${delay}s infinite`,
@@ -1108,7 +1126,7 @@ const MazeGame = () => {
           >
             <h1
               style={{
-                fontSize: "7rem",
+                fontSize: "5.5rem",
                 margin: "0 0 20px 0",
                 color: "#00ff00",
                 fontWeight: "bold",
@@ -1120,7 +1138,7 @@ const MazeGame = () => {
             </h1>
             <h2
               style={{
-                fontSize: "4rem",
+                fontSize: "3rem",
                 margin: 0,
                 color: "#ffffff",
                 fontWeight: "bold",
@@ -1144,10 +1162,10 @@ const MazeGame = () => {
           >
             <div
               style={{
-                fontSize: "3rem",
+                fontSize: "2.2rem",
                 color: "#F7931A",
                 fontWeight: "bold",
-                marginBottom: "20px",
+                marginBottom: "15px",
                 textShadow: "3px 3px 6px rgba(0,0,0,0.9)",
               }}
             >
@@ -1155,10 +1173,10 @@ const MazeGame = () => {
             </div>
             <div
               style={{
-                fontSize: "2rem",
+                fontSize: "1.8rem",
                 color: "#ffffff",
                 fontWeight: "bold",
-                marginBottom: "30px",
+                marginBottom: "25px",
                 textShadow: "2px 2px 4px rgba(0,0,0,0.9)",
               }}
             >
@@ -1167,12 +1185,12 @@ const MazeGame = () => {
             <button
               onClick={() => window.location.reload()}
               style={{
-                padding: "25px 50px",
-                fontSize: "2.5rem",
+                padding: "20px 40px",
+                fontSize: "2rem",
                 backgroundColor: "#00ff00",
                 color: "#000000",
                 border: "none",
-                borderRadius: "15px",
+                borderRadius: "12px",
                 cursor: "pointer",
                 fontWeight: "bold",
                 boxShadow: "0 0 30px rgba(0,255,0,0.6)",
@@ -1217,10 +1235,10 @@ const MazeGame = () => {
               top: "50%",
               left: "50%",
               transform: "translate(-50%, -50%)",
-              fontSize: "20rem",
+              fontSize: "15rem",
               fontWeight: "bold",
               color: "#ff0000",
-              textShadow: "0 0 50px #ff0000, 0 0 100px #ff0000",
+              textShadow: "0 0 40px #ff0000, 0 0 80px #ff0000",
               animation: "pulse 0.2s infinite",
             }}
           >
